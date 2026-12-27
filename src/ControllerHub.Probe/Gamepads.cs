@@ -42,7 +42,7 @@ static unsafe class Gamepads
                 names[name] = number + 1;
                 var serial = SDL_GetGamepadSerial(pad);
                 var tail = string.IsNullOrEmpty(serial) ? "none" : ".." + serial.Replace("-", "").Replace(":", "")[^Math.Min(4, serial.Length)..].ToUpperInvariant();
-                log($"  #{open.Count}: SDL/{number}/{name}  id {SDL_GetGamepadVendor(pad):X4}:{SDL_GetGamepadProduct(pad):X4}  address {tail}");
+                log($"  #{open.Count}: SDL/{number}/{name}  id {SDL_GetGamepadVendor(pad):X4}:{SDL_GetGamepadProduct(pad):X4}  address {tail}  gyro {((bool)SDL_GamepadHasSensor(pad, SDL_SensorType.SDL_SENSOR_GYRO) ? "yes" : "no")}");
                 open[ids[i]] = ((IntPtr)pad, open.Count);
             }
             SDL_free(ids);

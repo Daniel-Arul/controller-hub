@@ -61,11 +61,15 @@ ControllerHub.Tests
 [Controls]
 PadType0 = 6
 PadProfile1 = ControllerHub/GP7E01-P1
-; Wii games use these instead:
-WiimoteSource0 = 1
-WiimoteProfile1 = ControllerHub/ST7E01-P1
+; Wii game, player using a real Wii Remote:
+WiimoteSource0 = 2
+; Wii game, player using a gamepad as an emulated Wii Remote:
+WiimoteSource1 = 1
+WiimoteProfile2 = ControllerHub/ST7E01-P2
 ```
 
+- **Real Wii Remote rule:** in every Wii game, if a player slot has a real Wii Remote connected, the app sets that slot to **Real Wii Remote** in Dolphin (`WiimoteSource = 2`). It never emulates a Wii Remote for that player. A gamepad is used as an emulated Wii Remote (`WiimoteSource = 1`) only in slots without a real one, and empty slots are set to None (`0`).
+- Dolphin decides which real remote gets which "Real" slot, so the app gives real remotes the first player slots and gamepads the ones after.
 - Verified: Dolphin reads these when a game starts. The app can write them for every game in advance and doesn't need to detect which one you opened.
 - Verified: you have cheat settings in the files for Mario Party 6, Mario Party 7, Fortune Street and New Super Mario Bros. Wii. The app must merge its section in, keep everything else unchanged, and back up each file first.
 - Your global controller settings are left alone. A **Restore** button removes everything the app added.
@@ -103,11 +107,11 @@ The sources list only the Wii Remote, with or without a Nunchuk, for these games
 |---|---|---|---|
 | Fortune Street (`ST7E01`) | Up to 4 | Pro Controller or real Wii Remote | Yes, starting from your existing `fortune street` profile |
 | New Super Mario Bros. Wii (`SMNE01`) | 1–4 | Real Wii Remote held sideways, or Pro Controller | Yes, mapping below |
-| Super Mario Galaxy (`RMGE01`) | 1–2 | Real Wii Remote + Nunchuk; player 2 needs only a remote | Fallback for player 1, mapping below |
-| Wii Sports (`RSPE01`) | Up to 4 | Real Wii Remote; boxing also uses a Nunchuk | Not in the first version |
-| Wii Sports Resort (`RZTE01`) | 1–4 | Real Wii Remote with MotionPlus (**required**); archery also uses a Nunchuk | Not in the first version |
+| Super Mario Galaxy (`RMGE01`) | 1–2 | Real Wii Remote + Nunchuk; player 2 needs only a remote | Yes for player 1 when no real Wii Remote is connected. Points with gyro, or the right stick without one |
+| Wii Sports (`SP2E01`) | Up to 4 | Real Wii Remote; boxing also uses a Nunchuk | Not in the first version |
+| Wii Sports Resort (`SP2E01`, same disc) | 1–4 | Real Wii Remote with MotionPlus (**required**); archery also uses a Nunchuk | Not in the first version |
 
-Real Wii Remotes need no button mapping. The app only sets those player slots to "Real Wii Remote". Pointer games such as Galaxy also need a powered sensor bar.
+**A connected real Wii Remote always takes priority.** Dolphin uses it as a "Real Wii Remote", with no button mapping, in every Wii game above. Pointer games such as Galaxy also need a powered sensor bar.
 
 **Proposed Pro Controller mappings.** The research didn't confirm full button lists for these games, so these are starting points to check in Phase 3.
 
@@ -120,15 +124,28 @@ Real Wii Remotes need no button mapping. The app only sets those player slots to
 | Bubble | A | A |
 | Pause | + | + |
 
-| Super Mario Galaxy | Wii Remote + Nunchuk | Pro Controller |
+| Super Mario Galaxy | Wii Remote + Nunchuk | Gamepad |
 |---|---|---|
 | Move | Nunchuk stick | Left stick |
 | Jump / confirm | A | A |
 | Spin | Shake | X or Y |
 | Crouch | Z | ZL |
 | Centre camera | C | L |
-| Pointer | Point at screen | Right stick |
+| Pointer | Point at screen | Gyro, or right stick (see below) |
+| Recentre pointer | Not needed | Click right stick (gyro only) |
 | Shoot Star Bits | B | ZR |
+
+**How the app picks Galaxy's pointer for player 1:**
+
+| Order | Connected controller | Pointer |
+|---|---|---|
+| 1 | Real Wii Remote | The remote's own pointer, as "Real Wii Remote" |
+| 2 | Switch Pro Controller, or a pad in Switch mode | Gyroscope |
+| 3 | DInput pad that reports a gyroscope | Gyroscope |
+| 4 | Anything else, including a DInput pad with no gyroscope available | Right stick |
+
+- Gyro pointing uses Dolphin's motion pointer (`IMUIR`), fed by the pad's `Gyro` and `Accel` inputs. The right-stick mapping is left out in that case so the two don't fight.
+- **Your 8BitDo SN30 Pro+:** Dolphin's SDL version doesn't include it in the list of 8BitDo pads it handles directly in DInput mode, so its gyro probably won't be available there. Use Switch mode for gyro. The app checks what the pad reports and shows which pointer it chose.
 
 ### Game-specific notes
 - **Mario Party 6 and 7:** some minigames use the GameCube microphone. Without one, the R button opens a command menu. Here that's ZR.
@@ -169,9 +186,11 @@ I'd write the code; the pace depends mostly on you testing with real controllers
 | A synced Wii Remote reconnects with a button press | Re-pair automatically when the remote is put in sync mode |
 | Controllers can be disconnected without unpairing or administrator rights | Use Forget on close |
 | Two pads with the same name keep the same order in the app and in Dolphin | Ask each player to press A before launch, or feed Dolphin through its DSU input, which has fixed slots but no rumble |
-| The combined Wii Sports disc uses the expected game IDs after you pick a game | Write settings for `SP2E01`, `RSPE01` and `RZTE01` |
+| Gyro is reported by the Pro Controller, and by the 8BitDo in each mode | Use the right stick for that pad |
 
-The second-to-last risk matters for you: in Switch mode, the 8BitDo probably identifies itself as a `Nintendo Switch Pro Controller`, the same as your real one.
+Already settled: Wii Sports and Wii Sports Resort are a single game on your disc (`SP2E01`), so they share one settings file.
+
+The matching-names risk matters for you: in Switch mode, the 8BitDo probably identifies itself as a `Nintendo Switch Pro Controller`, the same as your real one.
 
 ## 7. Not in the first version
 - Newer Xbox controllers, which use a different type of Bluetooth pairing
